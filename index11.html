@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0a24">
+<title>لجومانة 🤍</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a0a24;--fg:#fff;--card:rgba(110,25,85,.5);--ac:#ffb3d9;box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'Cairo',Tahoma,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#scroll{height:600vh}
+.card{position:fixed;top:50%;left:50%;width:min(92vw,560px);max-height:82vh;overflow:auto;padding:28px 24px;border-radius:24px;background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1.5px solid rgba(255,182,220,.5);box-shadow:0 0 40px rgba(255,105,180,.35);text-align:center;line-height:1.9;opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.8);transition:opacity .4s,transform .4s}
+.card.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.card p{margin:.6em 0}
+h1,h2,h3{margin:.2em 0;color:var(--ac)}
+.date{color:#ffd1e6;font-size:.9rem}
+.msg{font-family:'Amiri',serif;font-size:1.4rem;line-height:2.1}
+.msg .st{margin:0 0 .9em}
+.msg .st:last-child{margin-bottom:0}
+.msg .line{display:block;min-height:1.2em}
+button,.btn{font:inherit;border:0;border-radius:14px;padding:10px 18px;background:linear-gradient(135deg,#ff9ccc,#ff5fa2);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(255,95,162,.5);text-decoration:none;display:inline-block}
+#hint{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-size:.85rem;opacity:.7;pointer-events:none}
+#dots{position:fixed;top:50%;left:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+#dots i{width:9px;height:9px;border-radius:50%;background:#fff4;cursor:pointer;transition:.3s}
+#dots i.on{background:var(--ac);transform:scale(1.5)}
+#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,#5a1648,#2a0a24);transition:opacity .8s;padding:20px}
+#intro.hide{opacity:0;pointer-events:none}
+#intro h1{font-size:2.2rem;line-height:1.6;font-family:'Amiri',serif}
+#mus{position:fixed;z-index:5;top:calc(14px + env(safe-area-inset-top,0px));left:14px;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.3rem;display:none}
+#mus.off{opacity:.5}
+#final{display:none;margin-top:14px}
+.big-heart{font-size:5rem;line-height:1;color:#ff7aa8;filter:drop-shadow(0 0 22px rgba(255,122,168,.7));animation:beat 1.4s ease-in-out infinite;display:inline-block}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
+.secret{font-family:'Amiri',serif;font-size:1.6rem;font-weight:700;color:var(--ac);margin:16px 0 10px;line-height:1.8;min-height:2em}
+.sign{font-family:'Amiri',serif;font-size:1.25rem;color:#ff7aa8;min-height:1.6em}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.fh{position:absolute;bottom:-40px;opacity:0;animation:rise linear forwards}
+@keyframes rise{0%{transform:translateY(0) translateX(0) scale(.8);opacity:0}10%{opacity:.85}100%{transform:translateY(-110vh) translateX(var(--d)) scale(1.2);opacity:0}}
+@media (max-width:480px){.msg{font-size:1.12rem;line-height:1.95}#intro h1{font-size:1.7rem}.secret{font-size:1.35rem}}
+@media (prefers-reduced-motion:reduce){.big-heart,.fh{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="scroll"></div>
+<div id="fx"></div>
+<audio id="song" src="song.mp3" preload="auto" loop></audio>
+<div id="intro"><h1 id="introTitle"></h1><p>شغّلي الصوت عشان تسمعي الأغنية 🎵</p><button id="go">اضغطي عشان تبدأ 🎈</button></div>
+<button id="mus" title="تشغيل/إيقاف الموسيقى">🎵</button>
+<div id="dots"></div>
+<div id="hint">اسحبي / اسكرولي للأسفل ↓</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ====== عدّل اللي تحبه من هنا ======
+const HER_NAME = "جومانة";
+const YOUR_NAME = "دبدوبك";
+const SONG_NAME = "مصادفات اتقابلنا";
+const SECRET_MESSAGE = "بحبك أكتر مما الكلام يقدر يقول 🤍";
+
+// الرسالة: كل مجموعة سطور = فقرة
+const STANZAS = [
+  ["حبيت أكتبلك حاجة بسيطة،","مش عشان مناسبة، ولا عشان يوم معين،","بس عشان انتي تستاهلي تسمعيها كل يوم 🤍"],
+  ["في ناس بتعدّي في حياتنا،","وفي ناس بتبقى هي الحياة نفسها.",`وانتي يا ${HER_NAME} من النوع التاني.`],
+  ["وجودك خلّى الأيام العادية أحلى،","وخلّى القلق أهدى، والضحكة أسهل،","وخلّى قلبي يلاقي مكانه أخيرًا."],
+  ["بحب فيكي حاجات كتير،","ضحكتك اللي بتنسيني تعب اليوم،","وطيبة قلبك اللي بتبان في أبسط كلمة،","وحنيتك اللي بتحسسني إني في أمان."],
+  ["أنا مش بعرف أقول كل اللي جوايا،","فبحاول أكتبه لك هنا بأحلى ما أقدر،","وبرضه حاسس إن الكلام صغير قدام اللي بحسه ناحيتك."],
+  ["ربنا يخليكي ليا،","ويجمعنا على كل خير،","ويفرّحك دايمًا زي ما بتفرّحيني 🌹"]
+];
+// كل كارت بيعرض أي فقرات (أرقامها من 0)
+const GROUPS = [[0,1],[2,3],[4,5]];
+// ====================================
+
+document.getElementById('introTitle').textContent = `حاجة صغيرة ليكي يا ${HER_NAME} 🤍`;
+
+// ---- بناء الكروت ----
+const mk = (html, cls='') => { const d=document.createElement('div'); d.className='card '+cls; d.innerHTML=html; document.body.appendChild(d); return d; };
+mk(`<h2>حاجة بسيطة لأحلى واحدة 🤍</h2><p>${HER_NAME}.. من ${YOUR_NAME} اللي بيحبك أوي.</p><p>انزلي تحت ↓</p>`);
+GROUPS.forEach(g => { const c = mk('<div class="msg"></div>'); c._lines = g.map(i => STANZAS[i]); });
+mk(`<h2>افتحيها لمّا تكوني جاهزة 💌</h2><p>مش هدية اشتريتها.. ده كلام من قلبي ليكي 🤍</p>
+<button id="env">دوسي على الظرف 💌</button>
+<div id="final"><div class="big-heart">♥</div><div class="secret" id="secret"></div><div class="sign" id="sign"></div><p class="date">🎵 ${SONG_NAME}</p></div>`);
+
+const GAP = 40, cards = [...document.querySelectorAll('.card')], N = cards.length;
+document.getElementById('scroll').style.height = (N * 110) + 'vh';
+
+// ---- كتابة النص حرف حرف ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function typeInto(el, text, d){ for (const ch of text){ el.textContent += ch; await sleep(d); } }
+async function typeCard(c){
+  if (!c._lines || c._done) return; c._done = true;
+  const box = c.querySelector('.msg');
+  box.innerHTML = c._lines.map(s => `<div class="st">${s.map(l => `<span class="line">${l}</span>`).join('')}</div>`).join('');
+  box.style.minHeight = box.offsetHeight + 'px';
+  box.innerHTML = '';
+  for (const s of c._lines){
+    const st = document.createElement('div'); st.className = 'st'; box.appendChild(st);
+    for (const l of s){
+      const row = document.createElement('span'); row.className = 'line'; st.appendChild(row);
+      await typeInto(row, l, 34); await sleep(240);
+    }
+    await sleep(420);
+  }
+}
+
+// ---- مشهد ثلاثي الأبعاد ----
+const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x2a0a24,.016);
+scene.add(new THREE.AmbientLight(0xffffff,.7)); const dl = new THREE.DirectionalLight(0xffffff,.8); dl.position.set(5,10,10); scene.add(dl);
+const cam = new THREE.PerspectiveCamera(65,1,.1,400);
+const pts = []; for (let i=0;i<N;i++) pts.push(new THREE.Vector3(Math.sin(i*1.3)*9,Math.cos(i*.9)*3,-i*GAP));
+const curve = new THREE.CatmullRomCurve3(pts);
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,300,.06,6,false),new THREE.MeshBasicMaterial({color:0xff7eb6,transparent:true,opacity:.6})));
+const nodes = pts.map((p,i)=>{const g=new THREE.Group();g.position.copy(p);
+  const col=[0xff7eb6,0xffb3d9,0xd89bff][i%3];
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.2,1),new THREE.MeshBasicMaterial({color:col,wireframe:true})));
+  const r=new THREE.Mesh(new THREE.TorusGeometry(2.2,.05,8,60),new THREE.MeshBasicMaterial({color:col}));g.add(r);g.userData.r=r;
+  g.add(new THREE.PointLight(col,2,25));scene.add(g);return g});
+function field(n,size,color,spread){const g=new THREE.BufferGeometry(),a=new Float32Array(n*3);
+  for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*spread;a[i*3+1]=(Math.random()-.5)*spread*.6;a[i*3+2]=-Math.random()*N*GAP}
+  g.setAttribute('position',new THREE.BufferAttribute(a,3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({size,color,transparent:true,opacity:.85,depthWrite:false}));scene.add(p);return p}
+const stars = field(1800,.25,0xffd9ec,160), glow = field(300,.7,0xff9ccc,70);
+const hs = new THREE.Shape(); hs.moveTo(.25,.25);hs.bezierCurveTo(.25,.25,.2,0,0,0);hs.bezierCurveTo(-.3,0,-.3,.35,-.3,.35);hs.bezierCurveTo(-.3,.55,-.1,.77,.25,.95);hs.bezierCurveTo(.6,.77,.8,.55,.8,.35);hs.bezierCurveTo(.8,.35,.8,0,.5,0);hs.bezierCurveTo(.35,0,.25,.25,.25,.25);
+const hg = new THREE.ExtrudeGeometry(hs,{depth:.3,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:4}); hg.center();
+const hcols = [0xff5fa2,0xff8fc2,0xffb3d9,0xff3d8b,0xffc2e0];
+const hearts = []; for(let i=0;i<140;i++){const m=new THREE.Mesh(hg,new THREE.MeshPhongMaterial({color:hcols[i%5],emissive:hcols[i%5],emissiveIntensity:.35,shininess:90}));
+  const c=curve.getPoint(Math.random()),a=Math.random()*6.28,r=4+Math.random()*14;
+  m.position.set(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r*.7,c.z+(Math.random()-.5)*20);
+  const s=.5+Math.random()*1.3;m.userData={s,y:m.position.y,ph:Math.random()*6,sp:.3+Math.random()*.6};m.scale.setScalar(s);m.rotation.z=(Math.random()-.5)*.6;scene.add(m);hearts.push(m)}
+
+let target=0, prog=0, mx=0, my=0;
+const dots = document.getElementById('dots'), hint = document.getElementById('hint');
+cards.forEach((_,i)=>{const d=document.createElement('i');d.onclick=()=>scrollTo({top:i/(N-1)*(document.body.scrollHeight-innerHeight),behavior:'smooth'});dots.appendChild(d)});
+addEventListener('scroll',()=>{target=scrollY/(document.body.scrollHeight-innerHeight)});
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const clock = new THREE.Clock();
+function loop(){const t=clock.getElapsedTime();
+  prog+=(target-prog)*.06;
+  const p=Math.min(prog,.999), pos=curve.getPoint(p), look=curve.getPoint(Math.min(p+.02,1));
+  cam.position.set(pos.x+mx*2,pos.y+1.5-my*1.5,pos.z+6); cam.lookAt(look.x,look.y,look.z);
+  nodes.forEach((n,i)=>{n.rotation.y=t*.5+i;n.userData.r.rotation.x=t*.8;n.scale.setScalar(1+Math.sin(t*2+i)*.08)});
+  glow.rotation.z=Math.sin(t*.2)*.1;
+  hearts.forEach(h=>{const u=h.userData;h.rotation.y=t*u.sp+u.ph;h.position.y=u.y+Math.sin(t*u.sp*2+u.ph)*1.2;h.scale.setScalar(u.s*(1+Math.max(0,Math.sin(t*3+u.ph))*.12))});
+  const f=prog*(N-1);
+  cards.forEach((c,i)=>{const on=Math.abs(f-i)<.35;c.classList.toggle('on',on);dots.children[i].classList.toggle('on',on);if(on)typeCard(c)});
+  hint.style.opacity=prog>.03?0:.7;
+  renderer.render(scene,cam);requestAnimationFrame(loop)}
+loop();
+
+// ---- الموسيقى ----
+const au = document.getElementById('song'), mus = document.getElementById('mus');
+document.getElementById('go').onclick = () => {
+  au.volume = 0; au.play().catch(()=>{});
+  let v = 0; const fade = setInterval(()=>{ v = Math.min(.8, v+.05); au.volume = v; if (v >= .8) clearInterval(fade); }, 120);
+  mus.style.display = 'block'; document.getElementById('intro').classList.add('hide');
+};
+mus.onclick = () => { if (au.paused){ au.play(); mus.classList.remove('off'); } else { au.pause(); mus.classList.add('off'); } };
+
+// ---- الظرف ----
+function burst(){ const fx=document.getElementById('fx');
+  for(let i=0;i<22;i++) setTimeout(()=>{const h=document.createElement('span');h.className='fh';h.textContent=Math.random()>.5?'♥':'🤍';h.style.color='#ff7aa8';
+    h.style.left=Math.random()*100+'vw';h.style.fontSize=14+Math.random()*22+'px';h.style.setProperty('--d',(Math.random()*120-60)+'px');h.style.animationDuration=6+Math.random()*6+'s';
+    fx.appendChild(h);setTimeout(()=>h.remove(),13000)},i*120)}
+document.getElementById('env').onclick = async function(){
+  this.style.display = 'none'; document.getElementById('final').style.display = 'block'; burst();
+  await sleep(700); await typeInto(document.getElementById('secret'), SECRET_MESSAGE, 70);
+  await sleep(400); await typeInto(document.getElementById('sign'), `— ${YOUR_NAME} 🌹`, 70);
+};
+</script>
+</body>
+</html>
